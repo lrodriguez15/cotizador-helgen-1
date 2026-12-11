@@ -31,6 +31,30 @@
   #navGrupos button.activo { background:rgba(255,255,255,.12); color:#fff; }
   .nav-externo { border:1px solid rgba(169,180,200,.35); margin-left:6px; }
   .nav-externo:hover { color:var(--aqua); border-color:var(--aqua); }
+  /* P1 (propuesta de interfaz): menús de la cabecera («+ Nuevo», «Otras herramientas») y botón de ayuda */
+  .menu-cab { position:relative; }
+  .menu-cab > summary { list-style:none; cursor:pointer; }
+  .menu-cab > summary::-webkit-details-marker { display:none; }
+  .menu-cab .menu-lista { position:absolute; top:calc(100% + 6px); left:0; z-index:20; min-width:220px; background:#fff; border:1px solid var(--borde);
+                          border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.15); padding:6px; display:flex; flex-direction:column; }
+  .menu-cab .menu-lista button, .menu-cab .menu-lista a { background:none; border:none; text-align:left; padding:9px 10px; border-radius:6px; color:var(--azul);
+                          font:14px 'League Spartan',Arial,sans-serif; cursor:pointer; text-decoration:none; }
+  .menu-cab .menu-lista button:hover, .menu-cab .menu-lista a:hover { background:var(--cielo); }
+  .btn-nuevo { background:var(--aqua); color:var(--azul); border-radius:6px; padding:6px 12px; font:bold 14px 'League Spartan',Arial,sans-serif; }
+  .btn-ayuda { background:none; border:1px solid #A9B4C8; color:#fff; border-radius:50%; width:30px; height:30px; cursor:pointer;
+               font:bold 14px 'League Spartan',Arial,sans-serif; }
+  .btn-ayuda:hover, .btn-ayuda.activo { border-color:var(--aqua); color:var(--aqua); }
+  .acciones-cab { display:flex; align-items:center; gap:10px; }
+  /* Línea de avance de una requisición: los estados agrupados en pasos y a quién espera */
+  .linea-req { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin:4px 0 8px; font-size:12px; }
+  .linea-req .paso { display:inline-flex; align-items:center; gap:5px; color:var(--gris); }
+  .linea-req .paso i { font-style:normal; width:20px; height:20px; border-radius:50%; border:2px solid #CBD2DC; display:inline-flex; align-items:center;
+                       justify-content:center; font-size:11px; font-weight:bold; }
+  .linea-req .paso.hecho { color:#1F2937; } .linea-req .paso.hecho i { background:var(--teal); border-color:var(--teal); color:var(--azul); }
+  .linea-req .paso.actual { color:var(--azul); font-weight:bold; } .linea-req .paso.actual i { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .linea-req .sep { width:14px; height:2px; background:#CBD2DC; }
+  .linea-req .espera { flex-basis:100%; color:#7A4B00; }
+  .linea-req.detenida .espera { color:#9B1C1C; }
   .btn-menu { display:none; background:none; border:1px solid #A9B4C8; color:#fff; border-radius:6px; padding:6px 10px; cursor:pointer;
               font:14px 'League Spartan',Arial,sans-serif; align-items:center; }
   .cuenta { display:inline-block; min-width:18px; height:18px; padding:0 5px; margin-left:6px; border-radius:9px; background:var(--aqua);
@@ -143,6 +167,8 @@
     header.menu-abierto #navGrupos { display:flex; }
     #navGrupos button, .nav-externo { padding:10px 8px; justify-content:space-between; }
     .nav-externo { margin:4px 0 0; }
+    .menu-cab .menu-lista { position:static; box-shadow:none; margin-top:6px; }
+    .acciones-cab { order:9; }
     .usuario { order:11; width:100%; margin-left:0; justify-content:space-between; }
     header:not(.menu-abierto) .usuario { display:none; }
     .subnav { padding:0 16px; }
@@ -169,9 +195,10 @@
   <h1 title="Cotizaciones · Aprobaciones · Pagos · Requisiciones · Inventario">CAPRI</h1>
   <!-- En el teléfono los grupos se pliegan en este menú -->
   <button type="button" id="btnMenu" class="btn-menu" aria-expanded="false" aria-controls="navGrupos" onclick="alternarMenu()">Menú<span id="cntMenu" class="cuenta oculto"></span></button>
-  <!-- Grupos: Pendientes (inicio) · Ventas · Compras · Cobranza · Administración. Los ids tab… y verTab('…') no cambian -->
+  <!-- Grupos en el orden del trabajo: Inicio (pendientes) · Ventas · Compras · Cobranza · Reportes · Horas · Configuración.
+       Los ids tab… y verTab('…') no cambian (tabPend = Inicio, tabAdmin = Configuración) -->
   <nav id="navGrupos" aria-label="Secciones">
-    <button id="tabPend" class="activo" onclick="verTab('pend')">Pendientes<span id="cntPend" class="cuenta oculto"></span></button>
+    <button id="tabPend" class="activo" onclick="verTab('pend')">Inicio<span id="cntPend" class="cuenta oculto"></span></button>
     <button id="grpVentas" class="oculto" onclick="verGrupo('ventas')">Ventas</button>
     <button id="grpCompras" class="oculto" onclick="verGrupo('compras')">Compras<span id="cntCompras" class="cuenta oculto"></span></button>
     <button id="tabCob" class="oculto" onclick="verTab('cob')">Cobranza</button>
@@ -179,12 +206,32 @@
     <button id="tabRep" class="oculto" onclick="verTab('rep')">Reportes</button>
     <!-- N (incremento 7): toda cuenta activa captura sus horas (mod-horas); el número = semanas de horas por aprobar -->
     <button id="tabHoras" class="oculto" onclick="verTab('horas')">Horas<span id="cntHoras" class="cuenta oculto"></span></button>
-    <button id="tabAdmin" class="oculto" onclick="verTab('admin')">Administración</button>
-    <a id="lnkInventario" class="nav-externo oculto" href="https://pm.helgen.online/drogheda/tableros/inventario/" target="_blank" rel="noopener noreferrer"
-       title="Se abre en otra pestaña">Inventario (centro de mando) ↗</a>
-    <a class="nav-externo" href="https://pm.helgen.online/" target="_blank" rel="noopener noreferrer">Proyectos ↗</a>
-    <a class="nav-externo" href="https://monitor.helgen.dev/" target="_blank" rel="noopener noreferrer">Monitor ↗</a>
+    <button id="tabAdmin" class="oculto" onclick="verTab('admin')">Configuración</button>
+    <!-- Sistemas de fuera: en un solo menú, para no mezclarlos con las secciones de CAPRI -->
+    <details id="otrasHerramientas" class="menu-cab">
+      <summary class="nav-externo">Otras herramientas ↗</summary>
+      <div class="menu-lista">
+        <a id="lnkInventario" class="oculto" href="https://pm.helgen.online/drogheda/tableros/inventario/" target="_blank" rel="noopener noreferrer"
+           title="Se abre en otra pestaña">Inventario (centro de mando) ↗</a>
+        <a href="https://pm.helgen.online/" target="_blank" rel="noopener noreferrer" title="Se abre en otra pestaña">Portal de proyectos (PM) ↗</a>
+        <a href="https://monitor.helgen.dev/" target="_blank" rel="noopener noreferrer" title="Se abre en otra pestaña">Monitor ↗</a>
+      </div>
+    </details>
   </nav>
+  <div class="acciones-cab">
+    <!-- «+ Nuevo»: empezar algo sin buscar la pantalla; cada opción solo con su permiso (pintarMenuNuevo) -->
+    <details id="menuNuevo" class="menu-cab oculto">
+      <summary class="btn-nuevo">+ Nuevo</summary>
+      <div class="menu-lista">
+        <button type="button" id="nuevoCot" onclick="empezarNuevo('nueva')">Cotización</button>
+        <button type="button" id="nuevoReq" onclick="empezarNuevo('req')">Requisición de material</button>
+        <button type="button" id="nuevoGas" onclick="empezarNuevo('gas')">Gasto</button>
+        <button type="button" id="nuevoHoras" onclick="empezarNuevo('horas')">Horas de la semana</button>
+      </div>
+    </details>
+    <button type="button" id="btnAyuda" class="btn-ayuda" aria-expanded="false" aria-controls="panelAyuda" title="Cómo se usa y reportar un problema"
+            aria-label="Ayuda: cómo se usa esta pantalla y reportar un problema" onclick="alternarAyuda()">?</button>
+  </div>
   <div id="usuario" class="usuario oculto">
     <span id="usuarioNombre"></span>
     <button type="button" onclick="cerrarSesion()">Cerrar sesión</button>
@@ -202,7 +249,10 @@
     <!-- G (incremento 7): gastos por proyecto (mod-gastos; también @helgen.services y Solo requisiciones) -->
     <button id="tabGas" class="oculto" onclick="verTab('gas')">Gastos<span id="cntGas" class="cuenta oculto"></span></button>
     <button id="tabOps" class="oculto" onclick="verTab('ops')">Aprobaciones<span id="cntOps" class="cuenta oculto"></span></button>
-    <button id="tabCom" class="oculto" onclick="verTab('com')">Compras<span id="cntCom" class="cuenta oculto"></span></button>
+    <button id="tabCom" class="oculto" onclick="verTab('com')">Órdenes y pagos<span id="cntCom" class="cuenta oculto"></span></button>
+    <!-- Vistas de la pantalla Órdenes y pagos con acceso directo (mismo permiso de compras) -->
+    <button id="tabCxp" class="oculto" onclick="irVistaCompras('cxp')">Cuentas por pagar</button>
+    <button id="tabProv" class="oculto" onclick="irVistaCompras('prov')">Proveedores y tarjetas</button>
   </div>
   <div id="subAdmin" class="oculto">
     <button id="admTabPermisos" class="oculto" onclick="verAdmin('permisos')">Permisos</button>
@@ -247,6 +297,8 @@
 
 <main>
   <div id="aviso" class="aviso"></div>
+  <!-- Ayuda y reporte: ya no ocupan las dos primeras tarjetas de cada pantalla; los abre el botón «?» de la cabecera -->
+  <div id="panelAyuda" class="oculto">
   <details class="modulo" id="soportePortal" style="margin-bottom:12px">
     <summary style="cursor:pointer;font-weight:600">Reportar un problema</summary>
     <form onsubmit="enviarReportePortal(event)" style="margin-top:12px">
@@ -257,11 +309,12 @@
       <button class="btn" id="soporteEnviar" type="submit">Enviar reporte</button><p id="soporteResultado" role="status"></p>
     </form>
   </details>
-  <details id="ayudaUso" class="modulo" style="margin-bottom:16px">
+  <details id="ayudaUso" class="modulo" open style="margin-bottom:16px">
     <summary style="cursor:pointer;font-weight:600">Cómo se usa · <span id="ayudaTitulo">Pendientes</span></summary>
     <ol id="ayudaPasos" style="line-height:1.7;padding-left:24px"></ol>
     <p class="nota">Solo verás las acciones de tus permisos. <a href="https://pm.helgen.online/" target="_blank" rel="noopener noreferrer">Portal de proyectos ↗</a> · <a href="https://monitor.helgen.dev/" target="_blank" rel="noopener noreferrer">Monitor ↗</a></p>
   </details>
+  </div>
 
   <!-- ===== PENDIENTES: inicio para todos (incremento 4 · pantallas; lo llena el script mod-pantallas) ===== -->
   <section id="vistaPend">
@@ -669,7 +722,7 @@
   </section>
 
   <section id="vistaCom" class="oculto">
-    <div id="comVistaLista"><div class="modulo"><h2>Catálogo de proveedores</h2><p class="nota">Alta, datos de contacto y expediente para pagos: CSF, carátula bancaria y comprobante de domicilio.</p><button type="button" class="btn" onclick="verProveedores()">Proveedores y documentos →</button></div>
+    <div id="comVistaLista">
       <div class="modulo">
         <h2>1 · Requisiciones</h2>
         <div class="proy-fila">
@@ -729,18 +782,6 @@
         <div id="ocEnviarCaja" class="sat oculto"></div>
       </div>
       <div class="modulo">
-        <details id="fechasCompraRegistro" class="oculto"><summary><b>Solicitudes de excepción de fecha · super admin</b></summary><p class="nota">Compras pide registrar un pago ocurrido antes de la OC. Cada autorización es para esa orden y fecha, con un solo uso.</p><button type="button" class="btn btn-sec" onclick="FECHAS_COMPRA.cargar()">Actualizar solicitudes</button><div id="fechasCompraLista"></div></details>
-        <details id="tarjetasRegistro"><summary><b>Tarjetas de crédito y débito</b></summary><p class="nota">Registro para identificar con qué tarjeta se pagó. No captura números completos, CVV, NIP ni fotos de tarjetas.</p>
-        <button type="button" class="btn btn-sec" onclick="TARJETAS.cargar()">Actualizar tarjetas</button>
-        <div id="tarLista"></div><input type="hidden" id="tarId">
-        <label for="tarAlias">Alias *</label><input id="tarAlias" maxlength="100" placeholder="Ej. Compras Tania">
-        <label for="tarBanco">Banco *</label><input id="tarBanco" maxlength="100">
-        <label for="tarTipo">Tipo *</label><select id="tarTipo"><option>Crédito</option><option>Débito</option></select>
-        <label for="tarUltimos">Últimos 4 dígitos *</label><input id="tarUltimos" maxlength="4" inputmode="numeric" autocomplete="off">
-        <label for="tarTitular">Titular (opcional)</label><input id="tarTitular" maxlength="100">
-        <label><input type="checkbox" id="tarActiva" checked> Activa</label>
-        <button type="button" class="btn" id="tarGuardar" onclick="TARJETAS.guardar()">Guardar tarjeta</button>
-        <button type="button" class="btn btn-sec" onclick="TARJETAS.nueva()">Nueva / limpiar</button></details>
         <h2>3 · Cuentas por pagar y proveedores</h2>
         <div id="cxpResumen" class="nota">Cargando…</div>
         <div class="acciones"><button type="button" class="btn btn-sec" onclick="verCxp()">Ver cuentas por pagar →</button>
@@ -753,7 +794,7 @@
     <div id="comVistaProv" class="oculto">
       <div class="modulo">
         <div class="acciones" style="margin:0 0 10px">
-          <button type="button" class="btn btn-sec" onclick="verListaCom()">← Requisiciones</button>
+          <button type="button" class="btn btn-sec" onclick="verListaCom()">← Requisiciones y órdenes</button>
           <button type="button" class="btn" onclick="PROVEEDORES_F.nuevo()">+ Nuevo proveedor</button>
         </div>
         <h2>1 · Proveedores y documentos</h2>
@@ -780,11 +821,27 @@
           solo se avisa. Avisos: comprobante de domicilio con más de 3 meses y constancia con más de 12.</div>
       </div>
       <div id="provFicha" class="modulo oculto"></div>
+      <!-- Configuración de compras (P1 de la propuesta de interfaz): antes vivía dentro de la lista de requisiciones -->
+      <div class="modulo" id="comModConfig">
+        <h2>2 · Tarjetas y excepciones de fecha</h2>
+        <details id="fechasCompraRegistro" class="oculto"><summary><b>Solicitudes de excepción de fecha · super admin</b></summary><p class="nota">Compras pide registrar un pago ocurrido antes de la OC. Cada autorización es para esa orden y fecha, con un solo uso.</p><button type="button" class="btn btn-sec" onclick="FECHAS_COMPRA.cargar()">Actualizar solicitudes</button><div id="fechasCompraLista"></div></details>
+        <details id="tarjetasRegistro"><summary><b>Tarjetas de crédito y débito</b></summary><p class="nota">Registro para identificar con qué tarjeta se pagó. No captura números completos, CVV, NIP ni fotos de tarjetas.</p>
+        <button type="button" class="btn btn-sec" onclick="TARJETAS.cargar()">Actualizar tarjetas</button>
+        <div id="tarLista"></div><input type="hidden" id="tarId">
+        <label for="tarAlias">Alias *</label><input id="tarAlias" maxlength="100" placeholder="Ej. Compras Tania">
+        <label for="tarBanco">Banco *</label><input id="tarBanco" maxlength="100">
+        <label for="tarTipo">Tipo *</label><select id="tarTipo"><option>Crédito</option><option>Débito</option></select>
+        <label for="tarUltimos">Últimos 4 dígitos *</label><input id="tarUltimos" maxlength="4" inputmode="numeric" autocomplete="off">
+        <label for="tarTitular">Titular (opcional)</label><input id="tarTitular" maxlength="100">
+        <label><input type="checkbox" id="tarActiva" checked> Activa</label>
+        <button type="button" class="btn" id="tarGuardar" onclick="TARJETAS.guardar()">Guardar tarjeta</button>
+        <button type="button" class="btn btn-sec" onclick="TARJETAS.nueva()">Nueva / limpiar</button></details>
+      </div>
     </div>
 
     <div id="comVistaCxp" class="oculto">
       <div class="modulo">
-        <div class="acciones" style="margin:0 0 10px"><button type="button" class="btn btn-sec" onclick="verListaCom()">← Requisiciones</button></div>
+        <div class="acciones" style="margin:0 0 10px"><button type="button" class="btn btn-sec" onclick="verListaCom()">← Requisiciones y órdenes</button></div>
         <h2>1 · Cuentas por pagar</h2>
         <div id="cxpTotales" class="nota">Cargando…</div>
         <div class="acciones">
@@ -1468,7 +1525,43 @@
     if (g === 'admin') pintarAdmin();
     // El inventario vive en el centro de mando: liga para quien pide, aprueba o compra
     $('lnkInventario').classList.toggle('oculto', !(PERMISOS.requisicion || PERMISOS.operaciones || (PERMISOS.compras && !SOLO_REQ)));
+    pintarSubCompras();
+    pintarMenuNuevo();
     pintarConteos();
+  }
+  /** Cuentas por pagar y Proveedores: atajos en la barra de Compras a vistas de «Órdenes y pagos» (mismo permiso). */
+  function pintarSubCompras() {
+    const ve = tabVisible('com');
+    $('tabCxp').classList.toggle('oculto', !ve); $('tabProv').classList.toggle('oculto', !ve);
+    const vista = TAB !== 'com' ? '' : !$('comVistaProv').classList.contains('oculto') ? 'prov' : !$('comVistaCxp').classList.contains('oculto') ? 'cxp' : 'lista';
+    $('tabCom').classList.toggle('activo', vista === 'lista' || (TAB === 'com' && !vista));
+    $('tabCxp').classList.toggle('activo', vista === 'cxp');
+    $('tabProv').classList.toggle('activo', vista === 'prov');
+  }
+  function irVistaCompras(v) {
+    if (TAB !== 'com') verTab('com');
+    if (v === 'cxp') verCxp(); else if (v === 'prov') verProveedores(); else verListaCom();
+    pintarSubCompras();
+  }
+  /** «+ Nuevo»: solo las opciones de las pantallas que esta cuenta ve; sin ninguna, no aparece. */
+  const NUEVO_DE = { nueva: 'nuevoCot', req: 'nuevoReq', gas: 'nuevoGas', horas: 'nuevoHoras' };
+  function pintarMenuNuevo() {
+    let alguno = false;
+    Object.keys(NUEVO_DE).forEach(t => { const si = tabVisible(t); alguno = alguno || si; $(NUEVO_DE[t]).classList.toggle('oculto', !si); });
+    $('menuNuevo').classList.toggle('oculto', !alguno);
+  }
+  function empezarNuevo(t) {
+    $('menuNuevo').open = false;
+    if (!tabVisible(t)) return;
+    verTab(t);
+  }
+  /** Botón «?»: muestra u oculta «Cómo se usa» (de la pantalla abierta) y «Reportar un problema». */
+  function alternarAyuda(abrir) {
+    const p = $('panelAyuda'), si = abrir === undefined ? p.classList.contains('oculto') : !!abrir;
+    p.classList.toggle('oculto', !si);
+    $('btnAyuda').classList.toggle('activo', si);
+    if ($('btnAyuda').setAttribute) $('btnAyuda').setAttribute('aria-expanded', si ? 'true' : 'false');
+    if (si && window.scrollTo) window.scrollTo(0, 0);
   }
   /** Menú del teléfono (≤ 640 px): abre o cierra los grupos (sin argumento, alterna). */
   function alternarMenu(abrir) {
@@ -2441,6 +2534,35 @@
   const historial = eventos => '<div class="sat-titulo">Historial</div><div class="nota">' + (eventos || []).map(e => esc(fechaMx(e.fecha)) +
     ' · <b>' + esc(e.estado) + '</b> · ' + esc(e.nombre) + (e.nota ? ': ' + esc(e.nota) : '')).join('<br>') + '</div>';
   const chipReq = e => '<span class="chip ' + (CHIP_REQ[e] || '') + '">' + esc(e) + '</span>';
+  /**
+   * Línea de avance de una requisición (P1 de la propuesta de interfaz): los estados de siempre agrupados en pasos, el paso en que va
+   * y a quién espera. Solo muestra: no cambia estados ni permisos. Con flujo de Aprobaciones: Solicitud · Aprobación · Propuesta ·
+   * Orden emitida · Recepción y pago · Cerrada; sin él, la aprobación y la propuesta no existen.
+   */
+  function htmlLineaReq(estado, conOps) {
+    const pasos = conOps ? ['Solicitud', 'Aprobación', 'Propuesta', 'Orden emitida', 'Recepción y pago', 'Cerrada']
+      : ['Solicitud', 'Orden emitida', 'Recepción y pago', 'Cerrada'];
+    const iRec = pasos.indexOf('Recepción y pago'), iOrden = pasos.indexOf('Orden emitida');
+    // [paso en que va (índice), a quién espera]
+    const donde = {
+      'Solicitada': [0, conOps ? 'Espera a: Aprobaciones (aprobar por renglón).' : 'Espera a: Compras (autorizar y emitir la orden).'],
+      'Devuelta': [0, 'Espera a: quien pidió (corregir y reenviar).'],
+      'Aprobada': [1, 'Espera a: Compras (armar la propuesta de compra).'],
+      'Cotizada': [2, 'Espera a: Aprobaciones (visto bueno para emitir la orden).'],
+      'Autorizada': [iOrden, 'Espera a: Compras (pago) y al sitio (recepción); con crédito del proveedor se recibe antes de pagar.'],
+      'En camino': [iRec, 'Espera a: recepción en el sitio.'],
+      'Pagada': [iRec, 'Pagada. Espera a: recepción en el sitio.'],
+      'Recibida': [iRec, 'Recibida. Espera a: Compras (pago o devolución abierta).'],
+      'Cerrada': [pasos.length, 'Terminada: recibida y pagada.']
+    };
+    const d = donde[estado];
+    if (!d) return '<div class="linea-req detenida"><span class="espera">Fuera del flujo: ' + esc(estado || 'sin estado') + '.</span></div>';
+    const hecho = d[0];
+    return '<div class="linea-req" role="group" aria-label="Avance de la requisición">' + pasos.map((p, i) =>
+      (i ? '<span class="sep"></span>' : '') + '<span class="paso ' + (i < hecho ? 'hecho' : i === hecho ? 'actual' : '') + '"' +
+      (i === hecho ? ' aria-current="step"' : '') + '><i>' + (i < hecho ? '✓' : i + 1) + '</i>' + esc(p) + '</span>').join('') +
+      '<span class="espera">' + esc(d[1]) + '</span></div>';
+  }
   // Pagos parciales (incremento 6, P): etiqueta derivada (no es un estado: la orden sigue Emitida hasta completar el pago)
   const chipParcial = si => si ? ' <span class="chip aceptada" title="La orden tiene pagos que todavía no la completan">Pagada parcial</span>' : '';
   /** "Anticipo 30% ($487.20 MXN) · Contra entrega 70% (…)" (montos solo con total; vista previa: el servidor manda los suyos). */
@@ -2577,7 +2699,7 @@
     $('reqLista').innerHTML = !MIS_REQ.length ? '<div class="nota">Todavía no tienes requisiciones.</div>' : MIS_REQ.map(r =>
       '<div class="sat" style="margin-top:10px">' +
       '<div class="sat-titulo">' + esc(r.folio) + ' · ' + chipReq(r.estado) + chipParcial(r.pagadaParcial) + (r.prioridad ? ' ' + chipPrio(r.prioridad) : '') + ' · ' +
-        esc(r.proyectoVisible || r.proyectoFolio) + ' — ' + esc(r.proyectoNombre) + '</div>' +
+        esc(r.proyectoVisible || r.proyectoFolio) + ' — ' + esc(r.proyectoNombre) + '</div>' + htmlLineaReq(r.estado, flujoOps()) +
       ((r.sitio || r.fechaRequerida || r.esReceptor || (r.recibe && r.recibe !== correoActual())) ? '<div class="nota">' + [
         r.sitio ? 'Sitio: <b>' + esc(etiquetaSitio(r.sitio)) + '</b>' : '', r.fechaRequerida ? 'Para el ' + esc(fechaMx(r.fechaRequerida)) : '',
         r.esReceptor ? '<b>Te toca recibirla</b> (la pidió ' + esc(r.solicitante) + ')' : (r.compra && r.recibe && r.recibe !== correoActual() ? 'Recibe: ' + esc(r.recibe) : '')
@@ -2846,7 +2968,7 @@
     listoVista('opsVistaReq');
     $('opsVistaLista').classList.add('oculto'); $('opsVistaReq').classList.remove('oculto');
     $('opsTitulo').textContent = '1 · Requisición ' + rq.folio;
-    $('opsInfo').innerHTML = chipReq(rq.estado) + (rq.prioridad ? ' ' + chipPrio(rq.prioridad) : '') + ' · <b>' + esc(v.proyecto.folioVisible) + '</b> — ' +
+    $('opsInfo').innerHTML = htmlLineaReq(rq.estado, true) + chipReq(rq.estado) + (rq.prioridad ? ' ' + chipPrio(rq.prioridad) : '') + ' · <b>' + esc(v.proyecto.folioVisible) + '</b> — ' +
       esc(v.proyecto.nombre) + (v.proyecto.estado && v.proyecto.estado !== 'Activo' ? ' · ' + esc(v.proyecto.estado) : '') +
       '<br>Pidió: ' + esc(rq.solicitante) + ' el ' + esc(fechaMx(rq.fecha)) + ' · Sitio: <b>' + esc(rq.sitio || 'sin sitio') + '</b>' +
       (rq.fechaRequerida ? ' · Para el ' + esc(fechaMx(rq.fechaRequerida)) : '') + (rq.origenFolio ? ' · Separada de ' + esc(rq.origenFolio) : '') +
@@ -3001,6 +3123,7 @@
     $('rcCotVisor').src = 'about:blank';
     if (BOOT && !CARGADO.comReqs) cargarRequisicionesCom(); // ya cargada: la sincronización la mantiene al día
     if (BOOT && !CXP) cargarCxp();
+    pintarSubCompras();
   }
   /** Días de crédito de la orden, solo si sus condiciones de pago no los dicen ya ("Crédito 30 días", "Contado"). */
   function textoCredito(o) {
@@ -3044,7 +3167,7 @@
     $('comVistaLista').classList.add('oculto'); $('comVistaCxp').classList.add('oculto'); $('comVistaReq').classList.remove('oculto');
     $('btnVolverCom').textContent = VOLVER_COM === 'cxp' ? '← Cuentas por pagar' : '← Requisiciones';
     $('rcTitulo').textContent = '1 · Requisición ' + rq.folio;
-    $('rcInfo').innerHTML = chipReq(rq.estado) + (rq.prioridad ? ' ' + chipPrio(rq.prioridad) : '') + ' · <b>' + esc(folioVis(v.proyecto)) + '</b> · ' +
+    $('rcInfo').innerHTML = htmlLineaReq(rq.estado, v.flujoOperaciones !== undefined ? !!v.flujoOperaciones : flujoOps()) + chipReq(rq.estado) + (rq.prioridad ? ' ' + chipPrio(rq.prioridad) : '') + ' · <b>' + esc(folioVis(v.proyecto)) + '</b> · ' +
       esc(v.proyecto.cliente) + ' · ' + esc(v.proyecto.nombre) + (v.proyecto.estado && v.proyecto.estado !== 'Activo' ? ' · ' + esc(v.proyecto.estado) : '') +
       (v.moneda ? ' · Moneda del proyecto: <b>' + esc(v.moneda) + '</b> · ' + (v.sinContrato ? 'sin contrato' : esc(MARCA_TXT[v.marca] || '')) : '') +
       '<br>Pidió: ' + esc(rq.solicitante) + ' (' + esc(rq.solicitanteEmail) + ') el ' + esc(fechaMx(rq.fecha)) +
@@ -3863,6 +3986,7 @@
     $('comVistaLista').classList.add('oculto'); $('comVistaReq').classList.add('oculto'); $('comVistaCxp').classList.remove('oculto');
     $('rcCotVisor').src = 'about:blank';
     if (CXP) pintarCxp(); else cargarCxp();
+    pintarSubCompras();
   }
   /** Facturas por pagar que pasan los filtros (búsqueda, moneda, solo vencidas). */
   function filtrarCxp() {
@@ -4028,7 +4152,7 @@
     }).withFailureHandler(e => { boton.disabled = false; salida.textContent = e.message || String(e); })
       .reportarIncidenciaPortal({tipo:$('soporteTipo').value,descripcion:$('soporteDescripcion').value,pantalla:TAB,idSolicitud:SOPORTE_SOLICITUD});
   }
-  const AYUDAS_USO = {"pend": ["Pendientes", "Revisa lo que espera por ti; abre cada registro para continuar su proceso.", "Actualiza la lista después de guardar. Los contadores cambian según tus permisos."], "nueva": ["Nueva cotización", "Selecciona el cliente y, cuando corresponda, el proyecto. Agrega conceptos, cantidades y moneda.", "Revisa los importes y genera el PDF. El servidor recalcula los totales y asigna el folio."], "hist": ["Historial", "Busca por folio, cliente o proyecto y abre la cotización para consultar su PDF.", "Confirma la aceptación antes de continuar el contrato y la cobranza del proyecto."], "cat": ["Catálogo", "Busca productos y revisa sus descripciones y precios de referencia.", "Comprueba la moneda y el tipo de cambio antes de cotizar."], "req": ["Requisiciones", "Elige el proyecto y proveedor; agrega materiales, cantidades y la cotización del proveedor.", "Guarda la requisición para revisión. Quien solicita no autoriza su propia solicitud.", "Cuando llegue material, registra la recepción en el centro de proyectos con sus fotos; autorizar o pagar no incrementa por sí solo las existencias."], "ops": ["Aprobaciones", "Abre la solicitud, revisa el respaldo, proveedor, cantidades y costos.", "Autoriza o devuelve con una explicación. Una autorización genera la orden; no registra automáticamente un pago."], "com": ["Compras", "Selecciona el proyecto y abre la orden. Revisa proveedor, documentos y saldo antes de pagar.", "Registra el método real y el comprobante. Un crédito de financiera conserva la deuda con la financiera, aunque el proveedor ya haya cobrado.", "Completa los datos y vencimiento del crédito cuando estén confirmados. Las fechas excepcionales requieren el permiso correspondiente."], "cob": ["Cobranza y proyectos", "Selecciona el proyecto para consultar cotizaciones, contrato, etapas y cobros.", "Registra cada cobro con fecha y comprobante; revisa el saldo restante antes de guardar."], "gas": ["Gastos", "Elige proyecto, fecha y concepto; adjunta el ticket y revisa el importe.", "Envía a aprobación y consulta el estado. Aprobar un gasto y reembolsarlo son pasos distintos."], "horas": ["Horas y nómina", "Captura tus horas en la semana y proyecto correctos, revisa y envía a aprobación.", "El líder revisa las horas. Los datos de nómina requieren su permiso específico."], "rep": ["Reportes", "Selecciona el reporte y sus filtros de proyecto o fechas.", "Comprueba la fecha de corte y exporta CSV cuando necesites analizarlo. Solo aparecen los reportes de tus permisos."], "admin": ["Administración", "Elige permisos, delegaciones, proveedores o tarjetas según tu acceso.", "En proveedores completa datos y documentos faltantes antes del pago.", "Asigna permisos por función y revisa las fechas de las delegaciones. No guardes números completos ni códigos de seguridad de tarjetas."]};
+  const AYUDAS_USO = {"pend": ["Inicio", "Revisa lo que espera por ti; abre cada registro para continuar su proceso.", "Actualiza la lista después de guardar. Los contadores cambian según tus permisos."], "nueva": ["Nueva cotización", "Selecciona el cliente y, cuando corresponda, el proyecto. Agrega conceptos, cantidades y moneda.", "Revisa los importes y genera el PDF. El servidor recalcula los totales y asigna el folio."], "hist": ["Historial", "Busca por folio, cliente o proyecto y abre la cotización para consultar su PDF.", "Confirma la aceptación antes de continuar el contrato y la cobranza del proyecto."], "cat": ["Catálogo", "Busca productos y revisa sus descripciones y precios de referencia.", "Comprueba la moneda y el tipo de cambio antes de cotizar."], "req": ["Requisiciones", "Elige el proyecto y proveedor; agrega materiales, cantidades y la cotización del proveedor.", "Guarda la requisición para revisión. Quien solicita no autoriza su propia solicitud.", "Cuando llegue material, registra la recepción en el centro de proyectos con sus fotos; autorizar o pagar no incrementa por sí solo las existencias."], "ops": ["Aprobaciones", "Abre la solicitud, revisa el respaldo, proveedor, cantidades y costos.", "Autoriza o devuelve con una explicación. Una autorización genera la orden; no registra automáticamente un pago."], "com": ["Órdenes y pagos", "Selecciona el proyecto y abre la orden. Revisa proveedor, documentos y saldo antes de pagar.", "Registra el método real y el comprobante. Un crédito de financiera conserva la deuda con la financiera, aunque el proveedor ya haya cobrado.", "Completa los datos y vencimiento del crédito cuando estén confirmados. Las fechas excepcionales requieren el permiso correspondiente."], "cob": ["Cobranza y proyectos", "Selecciona el proyecto para consultar cotizaciones, contrato, etapas y cobros.", "Registra cada cobro con fecha y comprobante; revisa el saldo restante antes de guardar."], "gas": ["Gastos", "Elige proyecto, fecha y concepto; adjunta el ticket y revisa el importe.", "Envía a aprobación y consulta el estado. Aprobar un gasto y reembolsarlo son pasos distintos."], "horas": ["Horas y nómina", "Captura tus horas en la semana y proyecto correctos, revisa y envía a aprobación.", "El líder revisa las horas. Los datos de nómina requieren su permiso específico."], "rep": ["Reportes", "Selecciona el reporte y sus filtros de proyecto o fechas.", "Comprueba la fecha de corte y exporta CSV cuando necesites analizarlo. Solo aparecen los reportes de tus permisos."], "admin": ["Configuración", "Elige permisos, delegaciones, correos enviados o anulados según tu acceso.", "Asigna permisos por función y revisa las fechas de las delegaciones.", "Proveedores, tarjetas y excepciones de fecha están en Compras → Proveedores y tarjetas. No guardes números completos ni códigos de seguridad de tarjetas."]};
   function pintarAyudaUso(t) {
     const a = AYUDAS_USO[t] || AYUDAS_USO.pend;
     $('ayudaTitulo').textContent = a[0];
@@ -5253,6 +5377,7 @@
       ['comVistaLista', 'comVistaCxp', 'comVistaReq'].forEach(id => $(id).classList.add('oculto'));
       $('comVistaProv').classList.remove('oculto');
       $('rcCotVisor').src = 'about:blank';
+      if (typeof pintarSubCompras === 'function') pintarSubCompras();
       if (!est.lista) cargar(); else pintarLista(est.lista);
     }
     const filtro = () => ({ texto: $('provBuscar').value, estado: $('provEstado').value || 'activos' });
