@@ -200,7 +200,7 @@ for (const [id, t] of [['tabNueva', 'nueva'], ['tabHist', 'hist'], ['tabCat', 'c
   assert(new RegExp('id="' + id + '"[^>]*onclick="verTab\\(\'' + t + '\'\\)"').test(html), id + ' sigue con verTab(\'' + t + '\')');
 }
 assert(/id="tabOps"[^>]*>Aprobaciones</.test(html), 'la pestaña Operaciones se llama Aprobaciones');
-assert(/id="lnkInventario"[^>]*href="https:\/\/drogheda\.helgen\.online\/" target="_blank" rel="noopener noreferrer"/.test(html));
+assert(/id="lnkInventario"[^>]*href="https:\/\/pm\.helgen\.online\/drogheda\/tableros\/inventario\/" target="_blank" rel="noopener noreferrer"/.test(html));
 assert(/@media \(max-width:640px\)/.test(html) && /header\.menu-abierto #navGrupos \{ display:flex; \}/.test(html) && /\.tabla-desliza/.test(html));
 assert(/<section id="vistaPend">/.test(html) && /<section id="vistaNueva" class="oculto">/.test(html), 'la página abre en Pendientes');
 
@@ -402,5 +402,37 @@ const conPend = items => Object.assign({}, SIN_PEND, { items, conteos: conteos(i
   assert.equal(nP(), antes + 1, 'otro día: se vuelven a pedir');
   F.run('sincronizarAhora()'); await esperar();
   assert.equal(nP(), antes + 1, 'una sola vez');
+  // ---- P1 de la propuesta de interfaz: nombres, «+ Nuevo», ayuda en la cabecera, atajos de Compras y línea de avance ----
+  assert(/onclick="verTab\('pend'\)">Inicio</.test(html) && /onclick="verTab\('admin'\)">Configuración</.test(html) &&
+    /onclick="verTab\('com'\)">Órdenes y pagos</.test(html), 'Inicio, Configuración y Órdenes y pagos');
+  assert(html.indexOf('id="lnkInventario"') > html.indexOf('id="otrasHerramientas"') && /Portal de proyectos \(PM\) ↗/.test(html),
+    'las ligas externas viven en «Otras herramientas»');
+  assert(html.indexOf('id="tarjetasRegistro"') > html.indexOf('id="comVistaProv"') && html.indexOf('id="fechasCompraRegistro"') > html.indexOf('id="comVistaProv"'),
+    'tarjetas y excepciones de fecha en Proveedores y tarjetas, no en la lista de requisiciones');
+  assert(html.indexOf('id="soportePortal"') > html.indexOf('id="panelAyuda"') && /<div id="panelAyuda" class="oculto">/.test(html), 'ayuda y reporte cerrados');
+  const P1V = montar(Object.assign({}, BASE, { permisos: { cobranza: false, desbloqueo: false }, pendientes: SIN_PEND }));
+  await esperar();
+  assert(!P1V.oculto('menuNuevo') && !P1V.oculto('nuevoCot') && P1V.oculto('nuevoReq'), 'vendedora: + Nuevo solo con Cotización');
+  P1V.run("empezarNuevo('nueva')"); assert(!P1V.oculto('vistaNueva'));
+  P1V.run("empezarNuevo('req')"); assert(P1V.oculto('vistaReq'), 'sin permiso no abre Requisiciones');
+  P1V.$('panelAyuda').classList.add('oculto'); // como en el HTML
+  P1V.run('alternarAyuda()'); assert(!P1V.oculto('panelAyuda') && P1V.activo('btnAyuda'));
+  P1V.run('alternarAyuda()'); assert(P1V.oculto('panelAyuda'));
+  assert(P1V.oculto('tabCxp') && P1V.oculto('tabProv'), 'sin compras no hay atajos');
+  const P1C = montar(Object.assign({}, BASE, { permisos: SUPER, pendientes: SIN_PEND }));
+  Object.assign(P1C.respuestas, { listarRequisiciones: { ok: true, datos: [] }, cuentasPorPagar: { ok: true, datos: null },
+    listarProyectosCompras: { ok: true, datos: [] }, listarProveedores: { ok: true, datos: [] } });
+  await esperar();
+  assert(!P1C.oculto('tabCxp') && !P1C.oculto('tabProv') && !P1C.oculto('nuevoReq'));
+  P1C.run("irVistaCompras('cxp')"); await esperar();
+  assert(!P1C.oculto('comVistaCxp') && P1C.activo('tabCxp') && !P1C.activo('tabCom') && P1C.activo('grpCompras'), 'atajo a Cuentas por pagar');
+  P1C.run("irVistaCompras('lista')"); await esperar();
+  assert(!P1C.oculto('comVistaLista') && P1C.activo('tabCom') && !P1C.activo('tabCxp'));
+  const linea = (e, ops) => P1C.run('htmlLineaReq(' + JSON.stringify(e) + ',' + ops + ')');
+  assert(/aria-current="step"><i>3<\/i>Propuesta/.test(linea('Cotizada', true)) && /Aprobaciones \(visto bueno/.test(linea('Cotizada', true)));
+  assert(/aria-current="step"><i>2<\/i>Orden emitida/.test(linea('Autorizada', false)) && !/Aprobación/.test(linea('Autorizada', false)), 'sin flujo de Aprobaciones: 4 pasos');
+  assert(/quien pidió/.test(linea('Devuelta', true)) && /Terminada/.test(linea('Cerrada', false)) && !/aria-current/.test(linea('Cerrada', false)));
+  assert(/detenida/.test(linea('Rechazada', true)) && /Fuera del flujo: Cancelada/.test(linea('Cancelada', true)));
+
   console.log('OK pantallas');
 })().catch(e => { console.error(e); process.exit(1); });
